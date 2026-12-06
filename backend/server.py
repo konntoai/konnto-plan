@@ -28,6 +28,7 @@ import routes_outcomes  # noqa: E402
 import routes_procurement  # noqa: E402
 import routes_business_profile  # noqa: E402
 import routes_workflows  # noqa: E402
+import routes_workflow_plans  # noqa: E402
 from storage import init_storage  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -97,6 +98,7 @@ app.include_router(routes_outcomes.router)
 app.include_router(routes_procurement.router)
 app.include_router(routes_business_profile.router)
 app.include_router(routes_workflows.router)
+app.include_router(routes_workflow_plans.router)
 
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','), allow_methods=["*"], allow_headers=["*"])
 
