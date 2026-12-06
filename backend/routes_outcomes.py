@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from core import db, iso, new_id, get_ctx, has_scope, is_owner
-from kbrain_outcome_verification import build_outcome_record
+from kbrain_outcome_verification import build_outcome_record, assess_outcome_evidence, outcome_status_from_assessment
 
 router = APIRouter(prefix="/api/outcomes", tags=["outcomes"])
 
@@ -98,3 +98,79 @@ async def attest_outcome(outcome_id: str, body: AttestationIn, ctx: dict = Depen
         raise HTTPException(409, "Outcome changed; reload and try again.")
     return {"ok": True, "attestation": attestation, "verified": False,
             "message": "Recorded as a user attestation. Independent evidence is still required."}
+
+
+class EvidenceIn(BaseModel):
+    source_type: str = Field(pattern="^(work|pcm)$")
+    source_id: str = Field(min_length=3, max_length=200)
+    evidence_kind: str = Field(min_length=2, max_length=80)
+
+
+@router.post("/{outcome_id}/evidence")
+async def attach_system_evidence(outcome_id: str, body: EvidenceIn, ctx: dict = Depends(get_ctx)):
+    member, org = ctx["member"], ctx["org"]
+    if not _can_manage(member):
+        raise HTTPException(403, "Only owner or team-work authority can attach system evidence.")
+    record = await db.outcomes.find_one({
+        "outcome_id": outcome_id, "org_id": org["org_id"], "deleted": {"$ne": True}
+    }, {"_id": 0})
+    if not record:
+        raise HTTPException(404, "Outcome not found.")
+
+    if body.source_type == "work":
+        source = await db.items.find_one({
+            "item_id": body.source_id, "org_id": org["org_id"], "deleted": {"$ne": True}
+        }, {"_id": 0})
+        if not source:
+            raise HTTPException(404, "Work item not found in this organisation.")
+        if str(source.get("status", "")).lower() not in ("done", "completed", "closed"):
+            raise HTTPException(409, "Work item is not marked complete; it cannot verify this outcome.")
+        source_title = source.get("title", "")
+        source_updated = source.get("updated_at") or source.get("completed_at")
+    else:
+        source = await db.pcm_instructions.find_one({
+            "instruction_id": body.source_id, "org_id": org["org_id"], "deleted": {"$ne": True}
+        }, {"_id": 0})
+        if not source:
+            raise HTTPException(404, "PCM instruction not found in this organisation.")
+        if source.get("status") != "completed":
+            raise HTTPException(409, "PCM instruction is not completed; it cannot verify this outcome.")
+        source_title = source.get("title", "")
+        source_updated = source.get("updated_at")
+
+    evidence = {
+        "source_ref": f"{body.source_type}:{body.source_id}",
+        "kind": body.evidence_kind.strip(),
+        "verification": "system_evidence",
+        "source_title": source_title,
+        "source_updated_at": source_updated,
+        "attached_by": member["member_id"],
+        "attached_at": iso(),
+    }
+    existing = record.get("verification", {}).get("evidence", [])
+    if any(row.get("source_ref") == evidence["source_ref"] and row.get("kind") == evidence["kind"] for row in existing):
+        return {"ok": True, "duplicate": True, "evidence": evidence}
+
+    assessment = assess_outcome_evidence(
+        evidence=existing + [evidence],
+        required_kinds=record.get("evidence_requirements") or [],
+        disputed=record.get("status") == "disputed",
+    )
+    status = outcome_status_from_assessment(assessment)
+    result = await db.outcomes.update_one(
+        {"outcome_id": outcome_id, "org_id": org["org_id"], "deleted": {"$ne": True}},
+        {"$set": {
+            "verification.status": assessment["status"],
+            "verification.reason": assessment["reason"],
+            "verification.evidence": assessment["evidence"],
+            "verification.missing_kinds": assessment["missing_kinds"],
+            "verification.verified_at": iso() if assessment["verified"] else None,
+            "verification.verified_by": "system_evidence" if assessment["verified"] else None,
+            "status": status,
+            "updated_at": iso(),
+        }},
+    )
+    if not result.modified_count:
+        raise HTTPException(409, "Outcome changed; reload and try again.")
+    return {"ok": True, "status": status, "verified": assessment["verified"],
+            "missing_kinds": assessment["missing_kinds"], "evidence": evidence}
