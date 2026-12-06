@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from core import db, iso, new_id, get_ctx, has_scope, is_owner
 from kbrain_outcome_verification import build_outcome_record, assess_outcome_evidence, outcome_status_from_assessment
+from kbrain_outcome_learning import build_verified_outcome_learning
 
 router = APIRouter(prefix="/api/outcomes", tags=["outcomes"])
 
@@ -174,3 +175,37 @@ async def attach_system_evidence(outcome_id: str, body: EvidenceIn, ctx: dict = 
         raise HTTPException(409, "Outcome changed; reload and try again.")
     return {"ok": True, "status": status, "verified": assessment["verified"],
             "missing_kinds": assessment["missing_kinds"], "evidence": evidence}
+
+
+class OutcomeLearningIn(BaseModel):
+    actual_result: str = Field(min_length=3, max_length=1000)
+    root_cause: str = Field(default="", max_length=1000)
+    correction_or_followup: str = Field(default="", max_length=1000)
+
+
+@router.post("/{outcome_id}/learn")
+async def learn_from_verified_outcome(outcome_id: str, body: OutcomeLearningIn, ctx: dict = Depends(get_ctx)):
+    member, org = ctx["member"], ctx["org"]
+    if not _can_manage(member):
+        raise HTTPException(403, "Only owner or team-work authority can create verified business learning.")
+    outcome = await db.outcomes.find_one({
+        "outcome_id": outcome_id, "org_id": org["org_id"], "deleted": {"$ne": True}
+    }, {"_id": 0})
+    if not outcome:
+        raise HTTPException(404, "Outcome not found.")
+    if outcome.get("status") != "verified" or outcome.get("verification", {}).get("status") != "verified":
+        raise HTTPException(409, "Only independently verified outcomes can be added to K-Memory learning.")
+    existing = await db.knowledge.find_one({
+        "org_id": org["org_id"], "outcome_id": outcome_id,
+        "category": "verified_outcome_learning", "deleted": {"$ne": True}
+    }, {"_id": 0, "fact_id": 1})
+    if existing:
+        return {"ok": True, "duplicate": True, "learning_id": existing["fact_id"]}
+    learning = build_verified_outcome_learning(
+        learning_id=new_id("learn"), outcome=outcome, created_by=member["member_id"],
+        created_at=iso(), actual_result=body.actual_result,
+        root_cause=body.root_cause, correction=body.correction_or_followup,
+    )
+    await db.knowledge.insert_one(dict(learning))
+    learning.pop("_id", None)
+    return {"ok": True, "learning": learning}
