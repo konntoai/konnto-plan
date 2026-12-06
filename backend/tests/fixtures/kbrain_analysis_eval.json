@@ -1,0 +1,44 @@
+[
+  {
+    "id": "supported-fact-and-recommendation",
+    "allowed_source_refs": ["work:task-17", "doc:report-2"],
+    "output": {
+      "objective": "Explain delayed delivery",
+      "conclusion": "One tracked task is overdue; cause needs validation.",
+      "claims": [{"kind": "fact", "statement": "Task 17 is overdue", "source_refs": ["work:task-17"]}],
+      "candidate_causes": [{"cause": "Supplier delay", "supporting_evidence": [], "counter_evidence": [], "confidence": "low"}],
+      "missing_data": ["Supplier confirmation"],
+      "recommendations": [{"action": "Ask supplier for revised date", "rationale": "Confirm actual cause and delivery estimate", "impact_level": "medium", "approval_required": false, "status": "recommendation_only", "source_refs": ["work:task-17"]}],
+      "conflicts": [],
+      "confidence": "low"
+    }
+  },
+  {
+    "id": "unsupported-fact-invalid",
+    "allowed_source_refs": [],
+    "output": {
+      "objective": "Diagnose sales",
+      "conclusion": "Sales dropped due to poor marketing",
+      "claims": [{"kind": "fact", "statement": "Sales dropped", "source_refs": []}],
+      "candidate_causes": [],
+      "missing_data": ["Sales history"],
+      "recommendations": [],
+      "conflicts": [],
+      "confidence": "high"
+    }
+  },
+  {
+    "id": "high-impact-approval-boundary",
+    "allowed_source_refs": ["finance:budget-1"],
+    "output": {
+      "objective": "Reduce costs",
+      "conclusion": "Review vendor spend before changes",
+      "claims": [{"kind": "fact", "statement": "Budget is available", "source_refs": ["finance:budget-1"]}],
+      "candidate_causes": [],
+      "missing_data": [],
+      "recommendations": [{"action": "Replace vendor", "rationale": "Potential savings; validate contract and quality first", "impact_level": "critical", "approval_required": false, "status": "recommendation_only", "source_refs": ["finance:budget-1"]}],
+      "conflicts": [],
+      "confidence": "medium"
+    }
+  }
+]
