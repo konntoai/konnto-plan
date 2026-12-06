@@ -30,6 +30,7 @@ import routes_business_profile  # noqa: E402
 import routes_workflows  # noqa: E402
 import routes_workflow_plans  # noqa: E402
 import routes_workflow_plan_drafts  # noqa: E402
+import routes_workflow_plan_lifecycle  # noqa: E402
 from storage import init_storage  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -101,6 +102,7 @@ app.include_router(routes_business_profile.router)
 app.include_router(routes_workflows.router)
 app.include_router(routes_workflow_plans.router)
 app.include_router(routes_workflow_plan_drafts.router)
+app.include_router(routes_workflow_plan_lifecycle.router)
 
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','), allow_methods=["*"], allow_headers=["*"])
 
