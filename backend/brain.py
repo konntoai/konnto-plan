@@ -214,7 +214,7 @@ async def analyze(org, member, text, people, open_items, approvals, rules, cfg, 
             for key in ("constraints", "known_facts", "unknowns", "dependencies", "risks"):
                 a.setdefault(key, [])
             a.setdefault("recommended_next_step", "")
-            return a
+            return normalise_analysis(a, evidence_refs or [])
     except Exception as e:
         logger.error("analyze failed: %s", e)
     return {"language": "en", "intent": "chat", "branch": "general", "subdomain": "other", "response_mode": "direct", "reasoning_level": "standard", "needs_clarification": False, "objective": "", "constraints": [], "known_facts": [], "unknowns": [], "dependencies": [], "risks": [], "recommended_next_step": "", "items": [], "actions": [], "search_query": text[:100], "failed": True}
