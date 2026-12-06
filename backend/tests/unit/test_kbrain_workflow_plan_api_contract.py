@@ -14,7 +14,7 @@ def test_plan_api_auth_and_tenant_scope():
 
 def test_plan_is_draft_and_never_authorises_execution():
     assert "execution_authorised" in ROUTE
-    assert "execution_authorised"] = False" in ROUTE
+    assert 'plan["execution_authorised"] = False' in ROUTE
     assert "No partner has been contacted" in ROUTE
     assert "connection_verified" in ROUTE
 
@@ -22,7 +22,7 @@ def test_plan_is_draft_and_never_authorises_execution():
 def test_adaptive_planner_and_discovery_questions_are_used():
     assert "plan_adaptive_workflow" in ROUTE
     assert "build_discovery_questions" in ROUTE
-    assert "industry-neutral" in ROUTE or "workflow-plans" in ROUTE
+    assert "workflow-plans" in ROUTE
 
 
 def test_server_registers_plan_router():
