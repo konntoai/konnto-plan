@@ -26,6 +26,7 @@ import routes_cron  # noqa: E402
 import routes_pcm  # noqa: E402
 import routes_outcomes  # noqa: E402
 import routes_procurement  # noqa: E402
+import routes_business_profile  # noqa: E402
 from storage import init_storage  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -66,6 +67,7 @@ INDEXES: dict = {
     "projects": [IndexModel([("project_id", ASCENDING)], name="project_id", unique=True), IndexModel([("org_id", ASCENDING)], name="org")],
     "outcomes": [IndexModel([("outcome_id", ASCENDING)], name="outcome_id", unique=True), IndexModel([("org_id", ASCENDING), ("status", ASCENDING), ("created_at", DESCENDING)], name="org_status_created")],
     "procurements": [IndexModel([("procurement_id", ASCENDING)], name="procurement_id", unique=True), IndexModel([("org_id", ASCENDING), ("updated_at", DESCENDING)], name="org_updated"), IndexModel([("org_id", ASCENDING), ("stage", ASCENDING)], name="org_stage")],
+    "business_profiles": [IndexModel([("org_id", ASCENDING)], name="business_profile_org", unique=True)],
     "pcm_instructions": [IndexModel([("instruction_id", ASCENDING)], name="instruction_id", unique=True),
                          IndexModel([("org_id", ASCENDING), ("status", ASCENDING), ("updated_at", DESCENDING)], name="org_status_updated"),
                          IndexModel([("org_id", ASCENDING), ("assignee_id", ASCENDING), ("status", ASCENDING)], name="org_assignee_status"),
@@ -109,6 +111,7 @@ app.include_router(routes_cron.router)
 app.include_router(routes_pcm.router)
 app.include_router(routes_outcomes.router)
 app.include_router(routes_procurement.router)
+app.include_router(routes_business_profile.router)
 
 app.add_middleware(
     CORSMiddleware,
