@@ -12,6 +12,7 @@ from core import db, now, iso, org_tz, log_usage, SCOPES, SAFE_SCOPES, fmt_local
 from kbrain_prompt_v2 import MASTER_PROMPT
 from kbrain_prompt import APP_OPERATING_NOTES
 from kbrain_workflow import ROUTER_INSTRUCTIONS, branch_context
+from kbrain_analysis_policy import normalise_analysis
 
 logger = logging.getLogger("konnto.brain")
 KEY = os.environ.get("EMERGENT_LLM_KEY", "")
