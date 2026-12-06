@@ -33,6 +33,11 @@ jobs:
       - name: Run K-BRAIN workflow tests
         working-directory: backend
         run: python -m pytest -q test_kbrain_workflow.py test_pcm_sync_policy.py test_pcm_sync.py
+      - name: Validate K-BRAIN offline analysis fixtures
+        working-directory: backend
+        env:
+          PYTHONPATH: .
+        run: python -c "from kbrain_eval_harness import run_fixture_suite; r=run_fixture_suite('tests/fixtures/kbrain_analysis_eval.json'); print(r); assert r['total'] == 3 and r['passed'] == 1 and r['failed'] == 2"
       - name: Run isolated backend unit tests
         env:
           PYTHONPATH: .
