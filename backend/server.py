@@ -24,6 +24,7 @@ import routes_admin  # noqa: E402
 import routes_wa  # noqa: E402
 import routes_cron  # noqa: E402
 import routes_pcm  # noqa: E402
+import routes_outcomes  # noqa: E402
 from storage import init_storage  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -62,6 +63,7 @@ INDEXES: dict = {
     "pending_states": [IndexModel([("member_id", ASCENDING)], name="member_id", unique=True)],
     "feedback": [IndexModel([("created_at", DESCENDING)], name="created")],
     "projects": [IndexModel([("project_id", ASCENDING)], name="project_id", unique=True), IndexModel([("org_id", ASCENDING)], name="org")],
+    "outcomes": [IndexModel([("outcome_id", ASCENDING)], name="outcome_id", unique=True), IndexModel([("org_id", ASCENDING), ("status", ASCENDING), ("created_at", DESCENDING)], name="org_status_created")],
     "pcm_instructions": [IndexModel([("instruction_id", ASCENDING)], name="instruction_id", unique=True),
                          IndexModel([("org_id", ASCENDING), ("status", ASCENDING), ("updated_at", DESCENDING)], name="org_status_updated"),
                          IndexModel([("org_id", ASCENDING), ("assignee_id", ASCENDING), ("status", ASCENDING)], name="org_assignee_status"),
@@ -103,6 +105,7 @@ app.include_router(routes_admin.router)
 app.include_router(routes_wa.router)
 app.include_router(routes_cron.router)
 app.include_router(routes_pcm.router)
+app.include_router(routes_outcomes.router)
 
 app.add_middleware(
     CORSMiddleware,
