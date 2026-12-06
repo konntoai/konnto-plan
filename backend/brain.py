@@ -195,7 +195,7 @@ Guidance:
 Return empty lists when nothing applies. Never invent people; if an assignee is not in the people list, still write their name."""
 
 
-async def analyze(org, member, text, people, open_items, approvals, rules, cfg, role: str = "", business_context: str = "") -> dict:
+async def analyze(org, member, text, people, open_items, approvals, rules, cfg, role: str = "", business_context: str = "", evidence_refs: list[dict] | None = None) -> dict:
     system = analysis_system(org, member, people, open_items, approvals, rules, cfg, role, business_context)
     chat = _chat(system).with_tools([ANALYZE_TOOL], tool_choice={"type": "function", "function": {"name": "record_analysis"}})
     try:
