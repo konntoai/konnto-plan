@@ -603,12 +603,12 @@ async def retrieve(org: dict, member: dict, query: str, text: str, include_open:
     words = _words(query, text)
     sources = []
     seen = set()
-
     def add(type_, id_, title, snippet, link):
         if (type_, id_) in seen or len(sources) >= 28:
             return
         seen.add((type_, id_))
         sources.append({"n": len(sources) + 1, "type": type_, "id": id_, "title": title[:120], "snippet": snippet, "link": link})
+
 
     def item_snip(i):
         i = redact_item(i, member)
@@ -626,6 +626,17 @@ async def retrieve(org: dict, member: dict, query: str, text: str, include_open:
         if i.get("details"):
             parts.append(i["details"][:160])
         return ", ".join(parts)
+
+    # Include evidence-backed outcome learning in normal K-Memory retrieval.
+    # Tenant/category scope is enforced in Mongo; provenance is rechecked by the pure helper.
+    from kbrain_learning_retrieval import select_verified_learning, learning_to_context_source
+    learning_query = fact_scope_query(member)
+    learning_query.update({"category": "verified_outcome_learning", "deleted": {"$ne": True}})
+    learning_rows = await db.knowledge.find(learning_query, {"_id": 0}).sort([("updated_at", -1), ("created_at", -1)]).to_list(30)
+    verified_lessons = select_verified_learning(learning_rows, org_id=org["org_id"], limit=10)
+    for lesson in verified_lessons:
+        lesson_source = learning_to_context_source(lesson, number=len(sources) + 1)
+        add(lesson_source["type"], lesson_source["id"], lesson_source["title"], lesson_source["snippet"], "/app/knowledge")
 
     if words:
         rx = {"$regex": "|".join(re.escape(w) for w in words), "$options": "i"}
