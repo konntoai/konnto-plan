@@ -1218,7 +1218,7 @@ async def run_brain(org: dict, member: dict, text: str, *, channel: str = "app",
     business_context = build_analysis_context(live, sources)
     analysis = await brain.analyze(
         org, member, full_text, people, open_items, approvals, rules, cfg, role,
-        business_context=business_context,
+        business_context=business_context, evidence_refs=sources,
     )
 
     source = {"type": channel, "msg_id": user_msg["msg_id"]}

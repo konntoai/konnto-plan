@@ -12,6 +12,7 @@ from core import db, now, iso, org_tz, log_usage, SCOPES, SAFE_SCOPES, fmt_local
 from kbrain_prompt_v2 import MASTER_PROMPT
 from kbrain_prompt import APP_OPERATING_NOTES
 from kbrain_workflow import ROUTER_INSTRUCTIONS, branch_context
+from kbrain_analysis_policy import normalise_analysis
 
 logger = logging.getLogger("konnto.brain")
 KEY = os.environ.get("EMERGENT_LLM_KEY", "")
@@ -194,7 +195,7 @@ Guidance:
 Return empty lists when nothing applies. Never invent people; if an assignee is not in the people list, still write their name."""
 
 
-async def analyze(org, member, text, people, open_items, approvals, rules, cfg, role: str = "", business_context: str = "") -> dict:
+async def analyze(org, member, text, people, open_items, approvals, rules, cfg, role: str = "", business_context: str = "", evidence_refs: list[dict] | None = None) -> dict:
     system = analysis_system(org, member, people, open_items, approvals, rules, cfg, role, business_context)
     chat = _chat(system).with_tools([ANALYZE_TOOL], tool_choice={"type": "function", "function": {"name": "record_analysis"}})
     try:
@@ -213,7 +214,7 @@ async def analyze(org, member, text, people, open_items, approvals, rules, cfg, 
             for key in ("constraints", "known_facts", "unknowns", "dependencies", "risks"):
                 a.setdefault(key, [])
             a.setdefault("recommended_next_step", "")
-            return a
+            return normalise_analysis(a, evidence_refs or [])
     except Exception as e:
         logger.error("analyze failed: %s", e)
     return {"language": "en", "intent": "chat", "branch": "general", "subdomain": "other", "response_mode": "direct", "reasoning_level": "standard", "needs_clarification": False, "objective": "", "constraints": [], "known_facts": [], "unknowns": [], "dependencies": [], "risks": [], "recommended_next_step": "", "items": [], "actions": [], "search_query": text[:100], "failed": True}
