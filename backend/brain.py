@@ -196,6 +196,18 @@ Return empty lists when nothing applies. Never invent people; if an assignee is 
 
 
 async def analyze(org, member, text, people, open_items, approvals, rules, cfg, role: str = "", business_context: str = "", evidence_refs: list[dict] | None = None) -> dict:
+    # Pull the active tenant's business model and connector state into the live
+    # understanding prompt. These records are scoped context, not action authority.
+    try:
+        from kbrain_tenant_operating_context import build_tenant_operating_context
+        org_id = org.get("org_id")
+        profile = await db.business_profiles.find_one({"org_id": org_id, "deleted": {"$ne": True}}, {"_id":  0})
+        connectors = await db.tenant_connectors.find({"org_id": org_id, "deleted": {"$ne": True}}, {"_id": 0}).to_list(40)
+        tenant_context = build_tenant_operating_context(profile, connectors, member, text)
+        business_context = (business_context or "") + "\\n\\n" + tenant_context["text"]
+    except Exception as exc:
+        logger.warning("tenant operating context unavailable: %s", type(exc).__name__)
+        business_context = (business_context or "") + "\\nTenant business profile/connector context unavailable; do not assume business details or external connections."
     system = analysis_system(org, member, people, open_items, approvals, rules, cfg, role, business_context)
     chat = _chat(system).with_tools([ANALYZE_TOOL], tool_choice={"type": "function", "function": {"name": "record_analysis"}})
     try:
