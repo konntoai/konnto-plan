@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from core import db, iso, new_id, get_ctx, has_scope, is_owner
-from kbrain_outcome_verification import build_outcome_record, assess_outcome_evidence, outcome_status_from_assessment\nfrom kbrain_outcome_learning import build_verified_outcome_learning
+from kbrain_outcome_verification import build_outcome_record, assess_outcome_evidence, outcome_status_from_assessment
+from kbrain_outcome_learning import build_verified_outcome_learning
 
 router = APIRouter(prefix="/api/outcomes", tags=["outcomes"])
 
